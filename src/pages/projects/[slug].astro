@@ -1,0 +1,45 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Btn from '../../components/Btn.astro';
+import { getProjects } from '../../lib/content';
+import { site } from '../../site';
+
+export async function getStaticPaths() {
+  const projects = await getProjects();
+  return projects.map((project) => ({ params: { slug: project.id }, props: { project } }));
+}
+
+const { project } = Astro.props;
+const { title, kind, summary, tags, year, repo, url, draft } = project.data;
+const { Content } = await render(project);
+---
+<Base title={`${title} | ${site.name}`} description={summary}>
+  <article class="article">
+    <a class="back" href="/#projects">← All projects</a>
+    <div class="meta">
+      <span>{kind}</span>
+      {year && <span>{year}</span>}
+    </div>
+    <h1 class="display" data-split>{title}</h1>
+    <p class="desc" data-fade>{summary}</p>
+    {tags.length > 0 && <ul class="tags">{tags.map((t) => <li>{t}</li>)}</ul>}
+    {(repo || url) && (
+      <div class="article-actions">
+        {url && <Btn href={url} label="Live site" variant="solid" icon="right" />}
+        {repo && <Btn href={repo} label="Source code" />}
+      </div>
+    )}
+    {draft && <span class="draft-flag">Draft: only visible in dev</span>}
+
+    <div class="prose">
+      <Content />
+    </div>
+
+    <div class="article-foot">
+      <Btn href="/#projects" label="All projects" icon="left" variant="solid" />
+      <Btn href="#top" label="Back to top" />
+    </div>
+  </article>
+  <div class="page-end"></div>
+</Base>

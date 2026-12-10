@@ -1,0 +1,35 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import Btn from './Btn.astro';
+import PostRow from './PostRow.astro';
+
+interface Props {
+  posts: CollectionEntry<'blog'>[];
+  active: 'all' | 'writeup' | 'notes';
+}
+const { posts, active } = Astro.props;
+const filters = [
+  { key: 'all', label: 'All', href: '/blog/' },
+  { key: 'writeup', label: 'Writeups', href: '/blog/category/writeup/' },
+  { key: 'notes', label: 'Notes', href: '/blog/category/notes/' },
+] as const;
+---
+<section class="page">
+  <div class="wrap page-head">
+    <h1 class="display" data-split>Blog</h1>
+    <p data-fade>CTF writeups with solver scripts, and notes from the things I build.</p>
+  </div>
+  <div class="list-card dark">
+    <nav class="filters" aria-label="Filter posts">
+      {filters.map((f) => (
+        <Btn href={f.href} label={f.label} class={f.key === active ? 'is-active' : ''} aria-current={f.key === active ? 'page' : undefined} />
+      ))}
+    </nav>
+    <div class="posts">
+      {posts.length > 0
+        ? posts.map((post) => <PostRow post={post} />)
+        : <p class="empty">No posts here yet.</p>}
+    </div>
+  </div>
+  <div class="page-end"></div>
+</section>

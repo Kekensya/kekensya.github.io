@@ -1,0 +1,40 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Btn from '../../components/Btn.astro';
+import { getPosts, formatDate, categoryLabel } from '../../lib/content';
+import { site } from '../../site';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+}
+
+const { post } = Astro.props;
+const { title, description, date, category, tags, event, draft } = post.data;
+const { Content } = await render(post);
+---
+<Base title={`${title} | ${site.name}`} description={description}>
+  <article class="article">
+    <a class="back" href="/blog/">← All posts</a>
+    <div class="meta">
+      <span>{formatDate(date)}</span>
+      <span>{categoryLabel[category]}</span>
+      {event && <span>{event}</span>}
+    </div>
+    <h1 class="display" data-split>{title}</h1>
+    <p class="desc" data-fade>{description}</p>
+    {tags.length > 0 && <ul class="tags">{tags.map((t) => <li>{t}</li>)}</ul>}
+    {draft && <span class="draft-flag">Draft: only visible in dev</span>}
+
+    <div class="prose">
+      <Content />
+    </div>
+
+    <div class="article-foot">
+      <Btn href="/blog/" label="All posts" icon="left" variant="solid" />
+      <Btn href="#top" label="Back to top" />
+    </div>
+  </article>
+  <div class="page-end"></div>
+</Base>

@@ -1,0 +1,17 @@
+---
+import Base from '../../../layouts/Base.astro';
+import BlogList from '../../../components/BlogList.astro';
+import { getPosts, categoryLabel } from '../../../lib/content';
+import { site } from '../../../site';
+
+export function getStaticPaths() {
+  return [{ params: { category: 'writeup' } }, { params: { category: 'notes' } }];
+}
+
+const category = Astro.params.category as 'writeup' | 'notes';
+const posts = (await getPosts()).filter((p) => p.data.category === category);
+const label = category === 'writeup' ? 'Writeups' : categoryLabel[category];
+---
+<Base title={`${label} | ${site.name}`}>
+  <BlogList posts={posts} active={category} />
+</Base>

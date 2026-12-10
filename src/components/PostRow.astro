@@ -1,0 +1,21 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { formatDate, categoryLabel } from '../lib/content';
+
+interface Props { post: CollectionEntry<'blog'> }
+const { post } = Astro.props;
+const { title, date, category, event, tags, draft } = post.data;
+const sub = [categoryLabel[category], event ?? tags[0]].filter(Boolean).join(' · ');
+---
+<a class="post" href={`/blog/${post.id}/`} data-hl>
+  <span class="post-date">{formatDate(date)}</span>
+  {category === 'writeup' ? (
+    <svg class="post-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 21V4" /><path d="M5 4h11l-2 4 2 4H5" /></svg>
+  ) : (
+    <svg class="post-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M6 3h9l4 4v14H6z" /><path d="M9 12h7M9 16h5" /></svg>
+  )}
+  <div class="post-body">
+    <h3>{title}</h3>
+    <p>{sub}{draft && ' · draft'}</p>
+  </div>
+</a>

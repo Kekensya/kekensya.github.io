@@ -1,0 +1,11 @@
+---
+import Base from '../../layouts/Base.astro';
+import BlogList from '../../components/BlogList.astro';
+import { getPosts } from '../../lib/content';
+import { site } from '../../site';
+
+const posts = await getPosts();
+---
+<Base title={`Blog | ${site.name}`} description="CTF writeups with solver scripts, and notes from the things I build.">
+  <BlogList posts={posts} active="all" />
+</Base>

@@ -1,0 +1,145 @@
+---
+import Base from '../layouts/Base.astro';
+import Btn from '../components/Btn.astro';
+import PostRow from '../components/PostRow.astro';
+import { getPosts, getProjects } from '../lib/content';
+import { site } from '../site';
+
+const latestPosts = (await getPosts()).slice(0, 4);
+const projects = await getProjects();
+const topics = ['Writeups', 'Security', 'Development', 'Notes'];
+---
+<Base>
+  <div class="intro">
+    <section class="hero" id="top" aria-label="Introduction">
+      <div class="hero-inner">
+        <div class="title-block">
+          <h1 class="display" aria-label="Security enthusiast, part-time developer">
+            <span class="t-line" data-split data-letters>Security enthusiast</span>
+            <span class="t-line outline" data-split data-letters>Part-time developer</span>
+          </h1>
+          <p class="aside mono" data-fade style="--d:450ms">[mostly writing code, sometimes breaking it]</p>
+        </div>
+        <div class="hero-foot">
+          <div class="hero-copy" data-fade style="--d:350ms">
+            <p class="lede">
+              <b>Hi, I'm {site.name}.</b> An Information Technology student at Universitas Brawijaya and
+              cybersecurity enthusiast who likes coding, building things, and figuring out how they work.
+            </p>
+            <div class="actions">
+              <Btn href="#projects" label="See projects" variant="solid" icon="down" />
+              <Btn href={site.github} label="GitHub" />
+            </div>
+          </div>
+        </div>
+      </div>
+      <a class="scroll-cue" href="#about" aria-label="Scroll down to About">
+        <span class="mono">Scroll</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" aria-hidden="true"><path d="M12 4v15" /><path d="M6 13l6 6 6-6" /></svg>
+      </a>
+      <div class="hero-shade" aria-hidden="true"></div>
+    </section>
+
+    <section class="panel dark section" id="about">
+      <div class="wrap">
+        <div class="about-head">
+          <figure class="about-photo" data-fade>
+            {site.photo
+              ? <img src={site.photo} alt={`Portrait of ${site.fullName}`} loading="lazy" />
+              : (
+                <div class="photo-ph">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="12" cy="12" r="3.5" /><path d="M8 5l1.5-2h5L16 5" /></svg>
+                  <span>Photo<br />(src/site.ts)</span>
+                </div>
+              )}
+          </figure>
+          <h2 class="display about-title" data-split>Hey, I'm {site.name}</h2>
+        </div>
+
+        <div class="sec-intro about-intro" data-fade>
+          <span class="chip">About me</span>
+          <div class="about-copy">
+            <p><b>An Information Technology student and cybersecurity enthusiast based in Malang, Indonesia.</b></p>
+            <p>I study at the Faculty of Computer Science, Universitas Brawijaya, class of 2024. Most of my free time goes into CTF competitions, where I write up what I solve, and into building small tools that fix real problems.</p>
+            <p>I've built a desktop app for a village office during a community service program, worked on web and mobile projects for coursework, and assist in a networking practicum where I run sessions for my own group of students.</p>
+
+            <div class="about-block">
+              <h3>Focus</h3>
+              <ul class="focus">
+                <li><span class="n">01</span><b>Security</b><span class="d">CTF competitions and writeups. Best result so far: 3rd place at the SRIFOTON 2025 CTF.</span></li>
+                <li><span class="n">02</span><b>Development</b><span class="d">Desktop, web and mobile apps, mostly small tools that solve a real problem.</span></li>
+                <li><span class="n">03</span><b>Teaching</b><span class="d">Lab assistant for a networking practicum.</span></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+  </div>
+
+  <section class="light section" id="projects">
+    <div class="wrap">
+      <div class="sec-head"><h2 class="display" data-split>Projects</h2></div>
+      <div class="sec-intro" data-fade>
+        <span class="chip">Work</span>
+        <p>
+          <b>Apps and tools I've built.</b>{' '}
+          Mostly desktop and web projects, made for coursework, community programs, or to fix something in my own workflow.
+        </p>
+      </div>
+      <div class="projects">
+        {projects.map((p, i) => (
+          <a class="proj" href={`/projects/${p.id}/`} data-fade style={`--d:${i * 90}ms`}>
+            <div class="proj-row">
+              <div class="proj-meta">{p.data.year ? `${p.data.year}, ` : ''}{p.data.kind}</div>
+              <div class="proj-main">
+                <h3>{p.data.title}</h3>
+                <div class="proj-sum"><div>
+                  <p>{p.data.summary}</p>
+                </div></div>
+              </div>
+              <svg class="proj-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M7 17L17 7" /><path d="M8 7h9v9" /></svg>
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="grow" id="blog">
+    <div class="grow-card dark section" data-grow>
+      <div class="wrap grow-inner">
+        <div class="sec-head">
+          <h2 class="display" data-split>Blog</h2>
+          <p data-fade>CTF writeups with solver scripts, and notes from the things I build.</p>
+        </div>
+        <div class="posts">
+          {latestPosts.length > 0
+            ? latestPosts.map((post) => <PostRow post={post} />)
+            : <p class="empty">First posts are on the way.</p>}
+        </div>
+        <div class="posts-foot">
+          <ul class="topics" aria-label="Topics">{topics.map((t) => <li>{t}</li>)}</ul>
+          <Btn href="/blog/" label="All posts" variant="solid" icon="right" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="contact" id="contact">
+    <div class="contact-card dark">
+      <p class="kicker" data-fade>Contact</p>
+      <h2 class="display" data-split>Get in touch</h2>
+      <p class="note" data-fade>Open to research, lab work and CTF teams. Email is the fastest way to reach me.</p>
+      <div class="actions" data-fade style="--d:120ms;justify-content:center">
+        <Btn label={site.email} variant="solid" icon="mail" id="copy" data-email={site.email}>
+          <span class="copy-state" id="copy-state">Copy</span>
+        </Btn>
+        <Btn href={site.github} label="GitHub" />
+        <Btn href={site.linkedin} label="LinkedIn" />
+        <Btn href={site.instagram} label="Instagram" />
+      </div>
+    </div>
+  </section>
+</Base>

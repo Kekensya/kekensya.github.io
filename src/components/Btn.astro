@@ -1,0 +1,31 @@
+---
+// Button/link with the rolling label and colour-fill hover.
+interface Props {
+  href?: string;
+  label: string;
+  variant?: 'solid' | 'plain';
+  icon?: 'mail' | 'down' | 'right' | 'left';
+  class?: string;
+  [key: string]: unknown;
+}
+const { href, label, variant = 'plain', icon, class: extra = '', ...rest } = Astro.props;
+const cls = ['btn', variant === 'solid' ? 'btn-solid' : 'plain', extra].filter(Boolean).join(' ');
+const Tag = href ? 'a' : 'button';
+const paths = {
+  mail: ['M2 4h12v8H2z', 'M2 4l6 5 6-5'],
+  down: ['M8 2v11', 'M3 9l5 5 5-5'],
+  right: ['M3 8h10', 'M9 4l4 4-4 4'],
+  left: ['M13 8H3', 'M7 4L3 8l4 4'],
+};
+---
+<Tag class={cls} href={href} type={href ? undefined : 'button'} {...rest}>
+  {icon && (
+    <span class="btn-mark" aria-hidden="true">
+      <svg viewBox="0 0 16 16" fill="none" stroke="#1e1e1e" stroke-width="2">
+        {paths[icon].map((d) => <path d={d} />)}
+      </svg>
+    </span>
+  )}
+  <span class="roll"><span>{label}</span><span aria-hidden="true">{label}</span></span>
+  <slot />
+</Tag>

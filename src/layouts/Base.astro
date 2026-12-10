@@ -1,0 +1,362 @@
+---
+import '@fontsource-variable/archivo/wdth.css';
+import '../styles/global.css';
+import Btn from '../components/Btn.astro';
+import { site } from '../site';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+const { title = site.title, description = site.description } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const year = new Date().getFullYear();
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="alternate" type="application/rss+xml" title={`${site.name} blog`} href="/rss.xml" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+    <script is:inline>
+      /* page wipe: if we arrived through a wipe, start with the panel covering the page */
+      (function () {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        var label = null;
+        try { label = sessionStorage.getItem('wipe'); sessionStorage.removeItem('wipe'); } catch (e) { label = ''; }
+        if (label === null) return;
+        document.documentElement.classList.add('wipe-cover');
+        document.documentElement.setAttribute('data-wipe-label', label);
+      })();
+    </script>
+  </head>
+  <body>
+    <div class="wipe" aria-hidden="true"><div class="wipe-panel"><span class="wipe-label"></span></div></div>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="top" id="topbar">
+      <a class="wordmark" href="/#top" aria-label={`${site.name}, home`}>{site.name}</a>
+      <nav aria-label="Main">
+        <Btn href="/#about" label="About" />
+        <Btn href="/#projects" label="Projects" />
+        <Btn href="/blog/" label="Blog" />
+      </nav>
+      <Btn href="/#contact" label="Contact" variant="solid" icon="mail" class="contact-btn" aria-label="Contact" />
+    </header>
+
+    <main id="main">
+      <slot />
+    </main>
+
+    <footer>
+      <div class="foot-grid">
+        <div class="foot-col">
+          <a class="wordmark" href="/#top">{site.name}</a>
+        </div>
+        <nav class="foot-col" aria-label="Footer">
+          <a href="/">Home</a>
+          <a href="/#about">About</a>
+          <a href="/#projects">Projects</a>
+          <a href="/blog/">Blog</a>
+          <a href="/#contact">Contact</a>
+        </nav>
+        <nav class="foot-col" aria-label="Social links">
+          <a href={site.github}>GitHub</a>
+          <a href={site.linkedin}>LinkedIn</a>
+          <a href={site.instagram}>Instagram</a>
+        </nav>
+      </div>
+      <div class="foot-bottom">
+        <span>© {year} {site.fullName}</span>
+        <a href="#top">Back to top ↑</a>
+      </div>
+    </footer>
+
+    <div class="cursor" id="cursor" aria-hidden="true"></div>
+
+    <script>
+      import Lenis from 'lenis';
+
+      const root = document.documentElement;
+      root.classList.add('js');
+      const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+      const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
+
+      /* split headings into masked words */
+      document.querySelectorAll<HTMLElement>('[data-split]').forEach((el) => {
+        const words = (el.textContent ?? '').trim().split(/\s+/);
+        el.setAttribute('aria-label', words.join(' '));
+        el.textContent = '';
+        words.forEach((w, i) => {
+          const outer = document.createElement('span');
+          outer.className = 'w';
+          outer.setAttribute('aria-hidden', 'true');
+          const inner = document.createElement('span');
+          inner.style.setProperty('--i', String(i));
+          if (el.hasAttribute('data-letters')) {
+            Array.from(w).forEach((c) => {
+              const ch = document.createElement('span');
+              ch.className = 'ch';
+              ch.textContent = c;
+              inner.appendChild(ch);
+            });
+          } else {
+            /* Anton draws "_" far below the baseline; lift it so it can't touch the next line */
+            w.split(/(_)/).forEach((part) => {
+              if (!part) return;
+              if (part === '_') {
+                const us = document.createElement('span');
+                us.className = 'us';
+                us.textContent = '_';
+                inner.appendChild(us);
+              } else {
+                inner.appendChild(document.createTextNode(part));
+              }
+            });
+          }
+          outer.appendChild(inner);
+          el.appendChild(outer);
+          if (i < words.length - 1) el.appendChild(document.createTextNode(' '));
+        });
+      });
+
+      /* reveal on view (waits for the page wipe to start opening) */
+      const covered = root.classList.contains('wipe-cover');
+      const startReveals = () => {
+      const revealables = document.querySelectorAll('[data-split],[data-fade]');
+      if ('IntersectionObserver' in window && !still) {
+        const io = new IntersectionObserver(
+          (entries) => entries.forEach((e) => {
+            if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+          }),
+          { rootMargin: '0px 0px -10% 0px' },
+        );
+        revealables.forEach((n) => io.observe(n));
+      } else {
+        revealables.forEach((n) => n.classList.add('in'));
+      }
+      requestAnimationFrame(() => {
+        document.querySelectorAll('.hero [data-split], .hero [data-fade], .page [data-split], .page [data-fade], .article [data-split], .article [data-fade]')
+          .forEach((n) => n.classList.add('in'));
+      });
+      };
+      if (covered) setTimeout(startReveals, 420); else startReveals();
+
+      /* "/blog/" and "/blog/index.html" are the same page */
+      const samePath = (a: string, b: string) => a.replace(/index\.html$/, '') === b.replace(/index\.html$/, '');
+
+      /* page wipe between pages */
+      const wipeLabel = document.querySelector<HTMLElement>('.wipe-label');
+      /* which part of the site a path belongs to */
+      const kindOf = (path: string) => {
+        const p = path.replace(/index\.html$/, '');
+        if (/\/blog\/(category\/[^/]+\/)?$/.test(p)) return 'blog';
+        if (/\/(blog|projects)\//.test(p)) return 'detail';
+        return 'home';
+      };
+      const labelFor = (path: string) => (kindOf(path) === 'blog' ? 'Blog' : 'Kensya');
+      if (covered && wipeLabel) {
+        wipeLabel.textContent = root.getAttribute('data-wipe-label') || labelFor(location.pathname);
+        /* let the new page paint once, then slide the panel away */
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          root.classList.add('wipe-out');
+          setTimeout(() => root.classList.remove('wipe-cover', 'wipe-out'), 900);
+        }));
+      }
+      let leaving = false;
+      document.addEventListener('click', (e) => {
+        if (still || leaving || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        const a = (e.target as Element).closest('a[href]') as HTMLAnchorElement | null;
+        if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
+        const url = new URL(a.href, location.href);
+        if (url.origin !== location.origin) return;
+        if (samePath(url.pathname, location.pathname)) return; /* same page: handled by smooth scroll */
+        /* wipe only when heading to the home page or the blog list, and not between blog filters */
+        const to = kindOf(url.pathname), from = kindOf(location.pathname);
+        if (to === 'detail' || to === from) return;
+        e.preventDefault();
+        leaving = true;
+        const label = labelFor(url.pathname);
+        if (wipeLabel) wipeLabel.textContent = label;
+        try { sessionStorage.setItem('wipe', label); } catch (err) { /* new page will still open with a wipe */ }
+        root.classList.add('wipe-in');
+        setTimeout(() => { location.href = url.href; }, 640);
+      });
+      /* coming back with the browser's back button can restore a covered page from cache */
+      window.addEventListener('pageshow', (e) => {
+        if ((e as PageTransitionEvent).persisted) { leaving = false; root.classList.remove('wipe-in', 'wipe-cover', 'wipe-out'); }
+      });
+
+      /* smooth scroll */
+      let lenis: Lenis | null = null;
+      if (!still) {
+        lenis = new Lenis({ duration: 1.2, easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)), smoothWheel: true, wheelMultiplier: 1 });
+        const raf = (t: number) => { lenis!.raf(t); requestAnimationFrame(raf); };
+        requestAnimationFrame(raf);
+      }
+      document.addEventListener('click', (e) => {
+        const a = (e.target as Element).closest('a[href]') as HTMLAnchorElement | null;
+        if (!a || a.target === '_blank') return;
+        const url = new URL(a.href, location.href);
+        if (url.origin !== location.origin || !samePath(url.pathname, location.pathname) || !url.hash) return;
+        const target = url.hash === '#top' ? document.body : document.querySelector(url.hash);
+        if (!target) return;
+        e.preventDefault();
+        history.replaceState(null, '', url.hash === '#top' ? location.pathname : url.hash);
+        if (lenis) lenis.scrollTo(url.hash === '#top' ? 0 : (target as HTMLElement));
+        else if (url.hash === '#top') window.scrollTo({ top: 0 });
+        else target.scrollIntoView();
+      });
+
+      /* scroll-driven effects */
+      const topbar = document.getElementById('topbar')!;
+      const heroInner = document.querySelector<HTMLElement>('.hero-inner');
+      const heroShade = document.querySelector<HTMLElement>('.hero-shade');
+      const panel = document.querySelector<HTMLElement>('.panel');
+      const grow = document.querySelector<HTMLElement>('[data-grow]');
+      const hl = document.querySelectorAll<HTMLElement>('[data-hl]');
+      const cue = document.querySelector<HTMLElement>('.scroll-cue');
+      let padPx = 16;
+      const readPad = () => { padPx = parseFloat(getComputedStyle(root).getPropertyValue('--pad')) || 16; };
+      readPad();
+      let ticking = false;
+      function update() {
+        ticking = false;
+        const vh = window.innerHeight, vw = window.innerWidth, sy = window.scrollY;
+        /* read phase */
+        const panelTop = panel ? panel.getBoundingClientRect().top : 0;
+        const growTop = grow ? grow.getBoundingClientRect().top : 0;
+        const rows = still ? [] : Array.from(hl, (row) => row.getBoundingClientRect());
+        const bar = topbar.getBoundingClientRect();
+        const under = document.elementsFromPoint(vw / 2, Math.min(vh - 1, bar.bottom + 2)).find((n) => !topbar.contains(n));
+        /* write phase */
+        if (!still && panel && heroInner && heroShade) {
+          const p = clamp(1 - panelTop / vh, 0, 1);
+          heroInner.style.transform = `translate3d(0,${(-4 * p).toFixed(2)}vh,0) scale(${(1 - 0.06 * p).toFixed(4)})`;
+          heroShade.style.opacity = (0.5 * p).toFixed(3);
+        }
+        if (grow) {
+          const g = still ? 1 : clamp((vh - growTop) / (vh * 0.85), 0, 1);
+          const maxInset = Math.min(vw * 0.09, 140);
+          grow.style.setProperty('--inset', (maxInset + (padPx - maxInset) * (1 - Math.pow(1 - g, 3))).toFixed(1) + 'px');
+        }
+        const mid = vh * 0.5;
+        rows.forEach((b, i) => {
+          const d = Math.abs(b.top + b.height / 2 - mid) / (vh * 0.42);
+          hl[i].style.setProperty('--hl', (1 - 0.68 * clamp(d, 0, 1)).toFixed(3));
+        });
+        topbar.classList.toggle('on-dark', !!(under && under.closest('.dark')));
+        topbar.classList.toggle('scrolled', sy > 8);
+        cue?.classList.toggle('hide', sy > 60);
+      }
+      const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
+      window.addEventListener('scroll', onScroll, { passive: true });
+      window.addEventListener('resize', () => { readPad(); onScroll(); });
+      update();
+
+      /* square cursor */
+      const cur = document.getElementById('cursor');
+      if (cur && finePointer && !still) {
+        let tx = -100, ty = -100, cx = -100, cy = -100, ts = 1, cs = 1, active = false;
+        const loop = () => {
+          cx += (tx - cx) * 0.22; cy += (ty - cy) * 0.22; cs += (ts - cs) * 0.2;
+          cur.style.transform = `translate3d(${(cx - 6).toFixed(2)}px,${(cy - 6).toFixed(2)}px,0) scale(${cs.toFixed(3)})`;
+          active = Math.abs(tx - cx) + Math.abs(ty - cy) + Math.abs(ts - cs) * 20 > 0.1;
+          if (active) requestAnimationFrame(loop);
+        };
+        const wake = () => { if (!active) { active = true; requestAnimationFrame(loop); } };
+        window.addEventListener('pointermove', (e) => { tx = e.clientX; ty = e.clientY; cur.classList.add('on'); wake(); }, { passive: true });
+        document.addEventListener('pointerleave', () => cur.classList.remove('on'));
+        document.addEventListener('pointerover', (e) => { ts = (e.target as Element).closest?.('a,button') ? 2.3 : 1; wake(); });
+      }
+
+      /* big titles (hero, About): letters thin out near the pointer */
+      (() => {
+        const letters = Array.from(document.querySelectorAll<HTMLElement>('[data-letters] .ch'));
+        if (!letters.length || still) return;
+        const HEAVY = 900, LIGHT = 100;
+        const state = letters.map(() => ({ w: HEAVY, t: HEAVY }));
+        let px = -9999, py = -9999, running = false, sweeping = false;
+
+        /* lock each letter to its heavy width so thinning never shifts the line */
+        const lockWidths = () => {
+          letters.forEach((ch) => { ch.style.width = ''; ch.style.setProperty('--w', String(HEAVY)); });
+          letters.forEach((ch) => { ch.style.width = ch.offsetWidth + 'px'; });
+          letters.forEach((ch, i) => ch.style.setProperty('--w', state[i].w.toFixed(0)));
+        };
+        const radius = () => clamp(window.innerWidth * 0.17, 150, 320);
+        const frame = () => {
+          const R = radius();
+          let moving = false;
+          const rects = letters.map((el) => el.getBoundingClientRect());
+          letters.forEach((el, i) => {
+            const r = rects[i];
+            const dx = r.left + r.width / 2 - px, dy = r.top + r.height / 2 - py;
+            let k = 1 - Math.sqrt(dx * dx + dy * dy) / R;
+            k = k <= 0 ? 0 : k * k * (3 - 2 * k);
+            const st = state[i];
+            st.t = HEAVY - (HEAVY - LIGHT) * k;
+            st.w += (st.t - st.w) * 0.16;
+            if (Math.abs(st.t - st.w) > 0.5) moving = true; else st.w = st.t;
+            el.style.setProperty('--w', st.w.toFixed(0));
+          });
+          if (moving || sweeping) requestAnimationFrame(frame); else running = false;
+        };
+        const kick = () => { if (!running) { running = true; requestAnimationFrame(frame); } };
+
+        window.addEventListener('pointermove', (e) => {
+          if (e.pointerType !== 'mouse' || sweeping) return;
+          px = e.clientX; py = e.clientY; kick();
+        }, { passive: true });
+        document.addEventListener('pointerleave', () => { if (!sweeping) { px = py = -9999; kick(); } });
+
+        /* one sweep across the title after it appears, so people notice it reacts */
+        const sweep = () => {
+          const h1 = document.querySelector('.hero h1')!.getBoundingClientRect();
+          const start = performance.now(), dur = 1700;
+          sweeping = true; kick();
+          const step = (now: number) => {
+            const t = Math.min(1, (now - start) / dur);
+            const e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+            px = h1.left - 200 + (h1.width + 400) * e;
+            py = h1.top + h1.height * (0.25 + 0.5 * e);
+            if (t < 1) requestAnimationFrame(step);
+            else { sweeping = false; px = py = -9999; kick(); }
+          };
+          requestAnimationFrame(step);
+        };
+
+        document.fonts.ready.then(() => {
+          lockWidths();
+          window.addEventListener('resize', lockWidths);
+          setTimeout(sweep, 1500);
+        });
+      })();
+
+      /* copy email */
+      const copyBtn = document.getElementById('copy');
+      const copyState = document.getElementById('copy-state');
+      if (copyBtn && copyState) {
+        copyBtn.addEventListener('click', () => {
+          const done = (ok: boolean) => {
+            copyState.textContent = ok ? 'Copied' : 'Select & copy';
+            setTimeout(() => { copyState.textContent = 'Copy'; }, 1800);
+          };
+          navigator.clipboard?.writeText(copyBtn.dataset.email ?? '').then(() => done(true), () => done(false)) ?? done(false);
+        });
+      }
+    </script>
+  </body>
+</html>
